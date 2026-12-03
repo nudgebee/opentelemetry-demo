@@ -209,8 +209,10 @@ func main() {
 	tracer = tp.Tracer("checkout")
 
 	svc := new(checkout)
+	tr := http.DefaultTransport.(*http.Transport).Clone()
+	tr.IdleConnTimeout = 15 * time.Second
 	svc.httpClient = &http.Client{
-		Transport: otelhttp.NewTransport(http.DefaultTransport),
+		Transport: otelhttp.NewTransport(tr),
 	}
 
 	mustMapEnv(&svc.shippingSvcAddr, "SHIPPING_ADDR")
@@ -483,13 +485,29 @@ func (cs *checkout) quoteShipping(ctx context.Context, address *pb.Address, item
 		return nil, fmt.Errorf("failed to marshal ship order request: %+v", err)
 	}
 
-	req, err := http.NewRequestWithContext(ctx, "POST", cs.shippingSvcAddr+"/get-quote", bytes.NewBuffer(quotePayload))
-	if err != nil {
-		return nil, fmt.Errorf("failed to create request: %+v", err)
+	var resp *http.Response
+	var req *http.Request
+	maxRetries := 3
+	for attempt := 0; attempt < maxRetries; attempt++ {
+		req, err = http.NewRequestWithContext(ctx, "POST", cs.shippingSvcAddr+"/get-quote", bytes.NewReader(quotePayload))
+		if err != nil {
+			return nil, fmt.Errorf("failed to create request: %+v", err)
+		}
+		req.Header.Set("Content-Type", "application/json")
+
+		resp, err = cs.httpClient.Do(req)
+		if err == nil {
+			break
+		}
+		logger.Warn("transient transport error during quoteShipping, retrying", slog.String("error", err.Error()), slog.Int("attempt", attempt+1))
+		select {
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		case <-time.After(100 * time.Millisecond):
+		}
 	}
-	req.Header.Set("Content-Type", "application/json")
-	resp, err := cs.httpClient.Do(req)
 	if err != nil {
+		logger.Error("failed POST to shipping service after retries", slog.String("error", err.Error()))
 		return nil, fmt.Errorf("failed POST to shipping service: %+v", err)
 	}
 	defer resp.Body.Close()
