@@ -10,11 +10,11 @@
 # This file is based on these images:
 #
 #   - https://hub.docker.com/r/hexpm/elixir/tags - for the build image
-#   - https://hub.docker.com/_/debian/tags?name=bookworm-20250610-slim - for the release image
+#   - https://hub.docker.com/_/debian/tags?name=bookworm-20260610-slim - for the release image
 #   - https://pkgs.org/ - resource for finding needed packages
-#   - Ex: docker.io/hexpm/elixir:1.20.1-erlang-28.4-debian-bullseye-20260610-slim
+#   - Ex: docker.io/hexpm/elixir:1.20.1-erlang-28.4-debian-bookworm-20260610-slim
 #
-FROM docker.io/hexpm/elixir:1.20.1-erlang-28.4-debian-bullseye-20260610-slim@sha256:ec29c781c91c98bd0d887fa5c41e75bd1b6ced83fc4a695af3371a577e500d58 AS base
+FROM docker.io/hexpm/elixir:1.20.1-erlang-28.4-debian-bookworm-20260610-slim@sha256:7f1f0fb6b37ec9a6f8d76c116f12f031491d326a80fede9011cb9103a40accd3 AS base
 
 # install build dependencies
 RUN apt-get update \
@@ -83,10 +83,10 @@ RUN mix release
 
 # start a new build stage so that the final image will only contain
 # the compiled release and other runtime necessities
-FROM docker.io/debian:bullseye-20260610-slim@sha256:ff4b13408ab702565720c6b23582ebda7bfdddfe9ce2b8c5b49e6d40430fdb05 AS final
+FROM docker.io/debian:bookworm-20260610-slim@sha256:96e378d7e6531ac9a15ad505478fcc2e69f371b10f5cdf87857c4b8188404716 AS final
 
 RUN apt-get update \
-  && apt-get install -y --no-install-recommends libstdc++6 openssl libncurses5 locales ca-certificates \
+  && apt-get install -y --no-install-recommends libstdc++6 openssl libncurses6 locales ca-certificates \
   && rm -rf /var/lib/apt/lists/*
 
 # Set the locale
