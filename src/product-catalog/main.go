@@ -470,10 +470,10 @@ func (p *productCatalog) GetProduct(ctx context.Context, req *pb.GetProductReque
 		}
 		// A cancelled/timed-out request (e.g. during the postgresSlow delay) is not a
 		// missing product — preserve the real gRPC status instead of NotFound.
-		if errors.Is(err, context.Canceled) {
+		if errors.Is(err, context.Canceled) || errors.Is(ctx.Err(), context.Canceled) {
 			return nil, status.Errorf(codes.Canceled, "request canceled")
 		}
-		if errors.Is(err, context.DeadlineExceeded) {
+		if errors.Is(err, context.DeadlineExceeded) || errors.Is(ctx.Err(), context.DeadlineExceeded) {
 			return nil, status.Errorf(codes.DeadlineExceeded, "request timed out")
 		}
 		msg := fmt.Sprintf("Product Not Found: %s", req.Id)
