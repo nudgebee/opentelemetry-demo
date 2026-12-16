@@ -7,7 +7,7 @@ logging.getLogger("werkzeug").setLevel(logging.ERROR)
 logging.getLogger("psycopg.pool").setLevel(logging.CRITICAL)
 log = logging.getLogger("orders-api")
 POOL_SIZE = 6
-pool = ConnectionPool(os.environ["DATABASE_URL"], min_size=1, max_size=POOL_SIZE, timeout=2, open=True)
+pool = ConnectionPool(os.environ["DATABASE_URL"], min_size=POOL_SIZE, max_size=POOL_SIZE, timeout=2, open=True)
 ballast = bytearray(int(os.environ.get("WARM_CACHE_MB", "0")) * 1024 * 1024)
 app = Flask(__name__)
 
