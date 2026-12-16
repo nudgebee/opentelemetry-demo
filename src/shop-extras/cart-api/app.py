@@ -25,6 +25,7 @@ def cart():
             if e.code != 404:
                 raise
             item = call(f"{INVENTORY}/item?sku={sku}")
+            item["price"] = call(f"{INVENTORY}/price?sku={sku}")["price"]
             call(f"{CACHE}/set?key={sku}", json.dumps(item).encode())
     except Exception:
         log.error("request failed")
