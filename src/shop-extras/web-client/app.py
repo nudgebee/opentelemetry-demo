@@ -2,11 +2,12 @@ import os, random, threading, time, urllib.request
 
 TARGETS = [t for t in os.environ["TARGETS"].split() if t]
 RPS = float(os.environ.get("RPS", "5"))
+CURRENCIES = os.environ.get("CURRENCIES", "USD EUR GBP INR").split()
 WORKERS = int(os.environ.get("WORKERS", "8"))
 
 
 def expand(t):
-    return (t.replace("{cur}", random.choice(["USD", "EUR", "GBP", "INR", "USD", "EUR", "JPY"]))
+    return (t.replace("{cur}", random.choice(CURRENCIES))
              .replace("{n}", str(random.randint(1, 400)))
              .replace("{sku}", str(random.randint(1, 300)))
              .replace("{amount}", str(random.randint(5, 500))))

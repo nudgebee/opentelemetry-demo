@@ -20,7 +20,7 @@ def user_locale(uid):
 @app.post("/send")
 def send():
     uid = request.args.get("user", "1")
-    locale = user_locale(uid) or default_locale()
+    locale = request.args.get("locale") or user_locale(uid) or default_locale()
     try:
         with urllib.request.urlopen(f"{TEMPLATES}/render?name=order_shipped&locale={locale}", timeout=3) as r:
             body = json.load(r)
