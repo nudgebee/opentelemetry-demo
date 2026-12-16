@@ -15,7 +15,7 @@ def expand(t):
 def worker():
     while True:
         t = expand(random.choice(TARGETS))
-        method, _, url = t.partition(" ") if t.startswith(("GET ", "POST ")) else ("GET", " ", t)
+        method, _, url = t.partition("+") if t.startswith(("GET+", "POST+")) else ("GET", "+", t)
         req = urllib.request.Request(url, data=b"" if method == "POST" else None, method=method)
         try:
             urllib.request.urlopen(req, timeout=30).read()
