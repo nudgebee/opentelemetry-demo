@@ -36,7 +36,8 @@ private val logger: Logger = LogManager.getLogger(groupID)
 // than FRAUD_HISTORY_WINDOW (ISO-8601 duration, e.g. PT24H) is dropped; when it
 // is unset every order is kept.
 private const val featureDims = 512
-private val historyWindow: Duration? = System.getenv("FRAUD_HISTORY_WINDOW")?.takeIf { it.isNotBlank() }?.let(Duration::parse)
+private const val maxHistoryEntries = 10_000
+private val historyWindow: Duration = System.getenv("FRAUD_HISTORY_WINDOW")?.takeIf { it.isNotBlank() }?.let(Duration::parse) ?: Duration.ofHours(1)
 
 private class PastOrder(val at: Instant, val features: DoubleArray)
 
@@ -110,7 +111,7 @@ private fun features(order: OrderResult): DoubleArray {
 }
 
 private fun maxSimilarity(v: DoubleArray, now: Instant): Double {
-    historyWindow?.let { w -> while (history.isNotEmpty() && history.peekFirst().at < now - w) history.removeFirst() }
+    while (history.isNotEmpty() && history.peekFirst().at < now - historyWindow) history.removeFirst()
     var best = 0.0
     for (past in history) {
         var dot = 0.0
@@ -118,6 +119,7 @@ private fun maxSimilarity(v: DoubleArray, now: Instant): Double {
         if (dot > best) best = dot
     }
     history.addLast(PastOrder(now, v))
+    while (history.size > maxHistoryEntries) history.removeFirst()
     return best
 }
 
